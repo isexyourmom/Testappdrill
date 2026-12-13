@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Field Drill & Dual-Beep</title>
+  <style>
+    :root {
+      --bg: #0c0f12;
+      --card: #161b20;
+      --card-2: #1e252d;
+      --text: #f3f6f9;
+      --muted: #9aa6b2;
+      --accent: #f59e0b;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: #2a333d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 14px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0b0d10;
+      border-color: var(--accent);
+    }
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--card-2);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .tag.twist { background: #3b1216; color: #fca5a5; }
+    .tag.sub { background: #143322; color: #86efac; }
+    .tag.reset { background: #172554; color: #93c5fd; }
+
+    .move-line {
+      font-size: 18px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .main-task {
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 800;
+      margin: 4px 0 12px;
+    }
+    .sub-challenge {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #10261a;
+      border: 1px solid #22c55e;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #4ade80;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .sub-text {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .twist-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #2a1013;
+      border: 1px solid var(--danger);
+      font-size: 18px;
+      font-weight: 700;
+      color: #fecaca;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 12px;
+    }
+    .big-tap {
+      width: 100%;
+      min-height: 128px;
+      border: none;
+      border-radius: 20px;
+      background: var(--accent-2);
+      color: #07130b;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.25);
+    }
+    .big-tap:active {
+      transform: scale(0.985);
+      filter: brightness(0.95);
+    }
+    .secondary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .btn.primary { background: var(--accent); color: #0c0f12; border-color: var(--accent); }
+    .btn.danger { background: #3a1418; color: #fca5a5; border-color: #7f1d1d; }
+
+    /* Timer */
+    .timer-display {
+      text-align: center;
+      padding: 16px 8px;
+    }
+    .phase-label {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .phase-work { color: var(--accent-2); }
+    .phase-rest { color: var(--accent); }
+    .phase-idle { color: var(--muted); }
+    .clock {
+      font-size: 72px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <button id="tabDrill" class="tab-btn active" onclick="switchTab('drill')">FIELD DRILL</button>
+    <button id="tabTimer" class="tab-btn" onclick="switchTab('timer')">DUAL BEEP</button>
+  </header>
+
+  <main>
+    <!-- DRILL MODE -->
+    <section id="viewDrill" class="panel">
+      <div id="drillTag" class="tag">ACTIVE DRILL</div>
+      <div id="moveLine" class="move-line"></div>
+      <div id="mainTask" class="main-task">Tap DONE to begin</div>
+      <div id="subBox" class="sub-challenge hidden">
+        <div class="sub-title">Mid-Exercise Sub-Challenge</div>
+        <div id="subText" class="sub-text"></div>
+      </div>
+      <div id="twistBox" class="twist-box hidden"></div>
+
+      <div class="meta-row">
+        <span id="drillCounter">Drills completed: 0</span>
+        <span id="subChanceLabel">Sub-challenge odds: 18%</span>
+      </div>
+    </section>
+
+    <div id="drillControls" style="display:flex; flex-direction:column; gap:12px;">
+      <button id="bigDoneBtn" class="big-tap" onclick="handleBigTap()">DONE — NEXT</button>
+      <div class="secondary-row">
+        <button class="btn" onclick="toggleSettings()">Odds & Options</button>
+        <button class="btn danger" onclick="resetCounter()">Reset Count</button>
+      </div>
+    </div>
+
+    <section id="drillSettings" class="panel hidden">
+      <div class="grid-2">
+        <div>
+          <label for="subOddsInput">Mid-Exercise Challenge %</label>
+          <input id="subOddsInput" type="number" min="0" max="100" value="18" onchange="updateOdds()" />
+        </div>
+        <div>
+          <label for="twistOddsInput">Field Twist %</label>
+          <input id="twistOddsInput" type="number" min="0" max="100" value="22" onchange="updateOdds()" />
+        </div>
+      </div>
+    </section>
+
+    <!-- DUAL BEEP WORK/REST TIMER -->
+    <section id="viewTimer" class="panel hidden">
+      <div class="timer-display">
+        <div id="phaseLabel" class="phase-label phase-idle">READY</div>
+        <div id="clock" class="clock">00:00</div>
+        <div id="roundInfo" class="meta-row" style="justify-content:center; gap:16px;">
+          <span>Cycle: <strong id="cycleNum">0</strong></span>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div>
+          <label for="workSec">Work Time (seconds)</label>
+          <input id="workSec" type="number" min="1" value="40" />
+        </div>
+        <div>
+          <label for="restSec">Rest Time (seconds)</label>
+          <input id="restSec" type="number" min="1" value="20" />
+        </div>
+      </div>
+
+      <div class="secondary-row" style="margin-bottom:12px;">
+        <button class="btn primary" onclick="startDualTimer()">START WORK/REST</button>
+        <button class="btn danger" onclick="stopDualTimer()">STOP</button>
+      </div>
+      <button class="btn" style="width:100%;" onclick="testBeeps()">Test Work & Rest Beeps</button>
+    </section>
+  </main>
+
+  <script>
+    // --- AUDIO BEEPER (100% offline Web Audio API) ---
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, durationMs, count = 1, gapMs = 90) {
+      const ctx = getAudio();
+      const now = ctx.currentTime;
+      for (let i = 0; i < count; i++) {
+        const start = now + (i * (durationMs + gapMs)) / 1000;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.18, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + durationMs / 1000 + 0.02);
+      }
+    }
+
+    // Distinct cues: Work = sharp high double-beep; Rest = lower single tone
+    function beepWork() { playTone(1040, 140, 2, 80); }
+    function beepRest() { playTone(520, 280, 1, 0); }
+    function beepDrillNext() { playTone(880, 120, 1, 0); }
+
+    function testBeeps() {
+      beepWork();
+      setTimeout(beepRest, 750);
+    }
+
+    // --- TABS ---
+    function switchTab(tab) {
+      const isDrill = tab === 'drill';
+      document.getElementById('tabDrill').classList.toggle('active', isDrill);
+      document.getElementById('tabTimer').classList.toggle('active', !isDrill);
+      document.getElementById('viewDrill').classList.toggle('hidden', !isDrill);
+      document.getElementById('drillControls').classList.toggle('hidden', !isDrill);
+      document.getElementById('drillSettings').classList.add('hidden');
+      document.getElementById('viewTimer').classList.toggle('hidden', isDrill);
+    }
+
+    // --- FIELD DRILL ENGINE ---
+    const movements = [
+      () => `Sprint ${randInt(50, 200)}m to next point`,
+      () => `Crawl ${randInt(25, 80)}m to next point`,
+      () => `Run ${randChoice([150, 250])}m to house, climb floors, then fireman-carry hostage to start point`,
+      () => `Move fast ${randInt(50, 150)}m to checkpoint`
+    ];
+
+    const exerciseTasks = [
+      () => `${randInt(15, 30)} Push-ups or Sit-ups`,
+      () => `${randInt(1, 5)} Pull-ups or Chin-ups`,
+      () => `Grab mid-log and lunge ${randInt(100, 200)}m`,
+      () => `Grab jerrycan, carry back and forth 100m (200m total)`,
+      () => `Fireman carry big log to next point`
+    ];
+
+    const nonExerciseChallenges = [
+      () => `Tie ${randInt(1, 5)} secure knots under pressure`,
+      () => `Start a fire`,
+      () => `Crack lock / combination challenge`,
+      () => randomQuestion()
+    ];
+
+    const subChallenges = [
+      () => `STOP MID-REP: Solve ${randomMath()} before finishing!`,
+      () => `STOP MID-REP: Answer quickly — ${randomGeneralQ()}`,
+      () => `STOP MID-REP: Tie 1 clean knot before finishing!`,
+      () => `STOP MID-REP: Name 3-digit lock code aloud (${randInt(100, 999)}) before finishing!`
+    ];
+
+    const twists = [
+      `WAIT! Hostage dropped his keys there — go back and give it to him!`,
+      `AMBUSH AHEAD! New route — go the long way!`,
+      `RESET PROTOCOL: Calmly walk fireman carry back to its place, then walk back to start point.`
+    ];
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function randChoice(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+    function randomMath() {
+      const a = randInt(14, 48);
+      const b = randInt(12, 39);
+      if (Math.random() < 0.5) return `${a} + ${b} = ?`;
+      return `${a} × ${randInt(3, 9)} = ?`;
+    }
+    function randomGeneralQ() {
+      const qs = [
+        `How many meters in 2.5 km?`,
+        `If you move 120m in 30s, what is your speed in m/s?`,
+        `Name 3 cardinal directions besides North.`,
+        `How many seconds in 4 minutes?`
+      ];
+      return randChoice(qs);
+    }
+    function randomQuestion() {
+      return Math.random() < 0.6 ? `MATH: ${randomMath()}` : `QUESTION: ${randomGeneralQ()}`;
+    }
+
+    let completedCount = Number(localStorage.getItem('drill_count') || 0);
+    let subOdds = Number(localStorage.getItem('drill_sub_odds') || 18);
+    let twistOdds = Number(localStorage.getItem('drill_twist_odds') || 22);
+    let pendingResetWalk = false;
+
+    document.getElementById('subOddsInput').value = subOdds;
+    document.getElementById('twistOddsInput').value = twistOdds;
+    refreshMeta();
+
+    function refreshMeta() {
+      document.getElementById('drillCounter').textContent = `Drills completed: ${completedCount}`;
+      document.getElementById('subChanceLabel').textContent = `Sub-challenge odds: ${subOdds}%`;
+    }
+
+    function updateOdds() {
+      subOdds = Math.max(0, Math.min(100, Number(document.getElementById('subOddsInput').value) || 0));
+      twistOdds = Math.max(0, Math.min(100, Number(document.getElementById('twistOddsInput').value) || 0));
+      localStorage.setItem('drill_sub_odds', subOdds);
+      localStorage.setItem('drill_twist_odds', twistOdds);
+      refreshMeta();
+    }
+
+    function toggleSettings() {
+      document.getElementById('drillSettings').classList.toggle('hidden');
+    }
+
+    function resetCounter() {
+      completedCount = 0;
+      localStorage.setItem('drill_count', 0);
+      refreshMeta();
+    }
+
+    function handleBigTap() {
+      getAudio();
+      beepDrillNext();
+
+      const tagEl = document.getElementById('drillTag');
+      const moveEl = document.getElementById('moveLine');
+      const mainEl = document.getElementById('mainTask');
+      const subBox = document.getElementById('subBox');
+      const subText = document.getElementById('subText');
+      const twistBox = document.getElementById('twistBox');
+
+      subBox.classList.add('hidden');
+      twistBox.classList.add('hidden');
+
+      if (pendingResetWalk) {
+        pendingResetWalk = false;
+        tagEl.className = 'tag';
+        tagEl.textContent = 'ACTIVE DRILL';
+        generateNewDrill(moveEl, mainEl, subBox, subText, twistBox, tagEl);
+        return;
+      }
+
+      completedCount += 1;
+      localStorage.setItem('drill_count', completedCount);
+      refreshMeta();
+
+      generateNewDrill(moveEl, mainEl, subBox, subText, twistBox, tagEl);
+    }
+
+    function generateNewDrill(moveEl, mainEl, subBox, subText, twistBox, tagEl) {
+      const move = randChoice(movements)();
+      const isExercise = Math.random() < 0.55;
+      const task = isExercise ? randChoice(exerciseTasks)() : randChoice(nonExerciseChallenges)();
+
+      moveEl.textContent = move;
+      mainEl.textContent = task;
+
+      // Uncommon challenge inside an exercise
+      if (isExercise && randInt(1, 100) <= subOdds) {
+        subText.textContent = randChoice(subChallenges)();
+        subBox.classList.remove('hidden');
+      }
+
+      // Field twist (including calm reset walk after hostage/extraction)
+      if (move.includes('hostage') || randInt(1, 100) <= twistOdds) {
+        const chosenTwist = move.includes('hostage') && Math.random() < 0.5
+          ? twists[2]
+          : randChoice(twists);
+        twistBox.textContent = chosenTwist;
+        twistBox.classList.remove('hidden');
+        if (chosenTwist.startsWith('RESET PROTOCOL')) {
+          tagEl.className = 'tag reset';
+          tagEl.textContent = 'CALM RESET';
+          pendingResetWalk = true;
+        } else {
+          tagEl.className = 'tag twist';
+          tagEl.textContent = 'FIELD TWIST';
+        }
+      }
+    }
+
+    // --- DUAL BEEP WORK / REST TIMER ---
+    let timerInterval = null;
+    let phase = 'idle'; // 'work' | 'rest'
+    let remaining = 0;
+    let cycles = 0;
+
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      const mins = String(Math.floor(s / 60)).padStart(2, '0');
+      const rem = String(s % 60).padStart(2, '0');
+      return `${mins}:${rem}`;
+    }
+
+    function renderTimer() {
+      const phaseEl = document.getElementById('phaseLabel');
+      const clockEl = document.getElementById('clock');
+      const cycleEl = document.getElementById('cycleNum');
+
+      clockEl.textContent = formatTime(remaining);
+      cycleEl.textContent = cycles;
+
+      if (phase === 'work') {
+        phaseEl.textContent = 'WORK';
+        phaseEl.className = 'phase-label phase-work';
+      } else if (phase === 'rest') {
+        phaseEl.textContent = 'REST';
+        phaseEl.className = 'phase-label phase-rest';
+      } else {
+        phaseEl.textContent = 'READY';
+        phaseEl.className = 'phase-label phase-idle';
+      }
+    }
+
+    function startDualTimer() {
+      getAudio();
+      stopDualTimer();
+      const workVal = Math.max(1, Number(document.getElementById('workSec').value) || 20);
+      phase = 'work';
+      remaining = workVal;
+      cycles = 1;
+      beepWork();
+      renderTimer();
+
+      timerInterval = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          if (phase === 'work') {
+            phase = 'rest';
+            remaining = Math.max(1, Number(document.getElementById('restSec').value) || 10);
+            beepRest();
+          } else {
+            phase = 'work';
+            remaining = Math.max(1, Number(document.getElementById('workSec').value) || 20);
+            cycles += 1;
+            beepWork();
+          }
+        }
+        renderTimer();
+      }, 1000);
+    }
+
+    function stopDualTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      phase = 'idle';
+      remaining = 0;
+      renderTimer();
+    }
+  </script>
+</body>
+</html>
